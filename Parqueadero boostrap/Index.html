@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Parqueadero</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+    <!-- Navbar y Selección de Rol -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">ParkingApp</a>
+            <div class="d-flex align-items-center text-white">
+                <label for="roleSelector" class="me-2 mb-0">Rol activo:</label>
+                <select id="roleSelector" class="form-select form-select-sm" onchange="cambiarRol()">
+                    <option value="empleado">Empleado</option>
+                    <option value="admin">Administrador</option>
+                </select>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Carrusel de Imágenes -->
+    <div id="parkingCarousel" class="carousel slide" data-bs-ride="carousel">
+        <div class="carousel-inner" style="height: 300px;">
+            <div class="carousel-item active">
+                <img src="https://images.unsplash.com/photo-1590674899484-d5640e854abe?auto=format&fit=crop&w=1200&q=80" class="d-block w-100" alt="Parking 1" style="object-fit: cover; height: 300px;">
+            </div>
+            <div class="carousel-item">
+                <img src="https://images.unsplash.com/photo-1506521781263-d8422e82f27a?auto=format&fit=crop&w=1200&q=80" class="d-block w-100" alt="Parking 2" style="object-fit: cover; height: 300px;">
+            </div>
+        </div>
+        <button class="carousel-control-prev" type="button" data-bs-target="#parkingCarousel" data-bs-slide="prev">
+            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#parkingCarousel" data-bs-slide="next">
+            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+        </button>
+    </div>
+
+    <div class="container mt-4">
+        <!-- Panel de Administración (Oculto por defecto) -->
+        <div id="adminPanel" class="alert alert-warning d-none" role="alert">
+            <strong>Modo Administrador:</strong> Tienes acceso a auditoría de todos los registros, reportes financieros y eliminación de tickets (Simulado).
+        </div>
+
+        <div class="row">
+            <!-- Formulario de Ingreso -->
+            <div class="col-md-4">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-primary text-white">Registrar Ingreso</div>
+                    <div class="card-body">
+                        <form id="formIngreso">
+                            <div class="mb-3">
+                                <label class="form-label">Placa del Vehículo</label>
+                                <input type="text" id="placa" class="form-control" placeholder="Ej: ABC-123" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Tipo de Vehículo</label>
+                                <select id="tipo" class="form-select" required>
+                                    <option value="Moto">Moto ($50/min)</option>
+                                    <option value="Carro">Carro ($100/min)</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-success w-100">Registrar Entrada</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla de Vehículos Activos -->
+            <div class="col-md-8">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-dark text-white">Vehículos en Parqueadero</div>
+                    <div class="card-body">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Placa</th>
+                                    <th>Tipo</th>
+                                    <th>Hora Ingreso</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaVehiculos">
+                                <!-- Filas generadas dinámicamente -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Lógica de la aplicación -->
+    <script>
+        const tarifas = { "Moto": 50, "Carro": 100 };
+        let vehiculos = []; // Aquí se almacenan temporalmente en la RAM del navegador
+
+        // Cambiar vista según el rol
+        function cambiarRol() {
+            const rol = document.getElementById('roleSelector').value;
+            const adminPanel = document.getElementById('adminPanel');
+            if (rol === 'admin') {
+                adminPanel.classList.remove('d-none');
+            } else {
+                adminPanel.classList.add('d-none');
+            }
+        }
+
+        // Registrar Ingreso
+        document.getElementById('formIngreso').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const placa = document.getElementById('placa').value.toUpperCase();
+            const tipo = document.getElementById('tipo').value;
+            
+            const nuevoVehiculo = {
+                placa: placa,
+                tipo: tipo,
+                ingreso: new Date() // Hora actual
+            };
+            
+            vehiculos.push(nuevoVehiculo);
+            actualizarTabla();
+            this.reset();
+        });
+
+        // Registrar Egreso
+        function registrarSalida(index) {
+            const vehiculo = vehiculos[index];
+            const horaSalida = new Date();
+            
+            // Para la demostración, calcularemos la diferencia en SEGUNDOS y la cobraremos como MINUTOS
+            // para que no tengas que esperar horas para ver el cambio de tarifa.
+            const diferenciaMilisegundos = horaSalida - vehiculo.ingreso;
+            const minutosSimulados = Math.max(1, Math.floor(diferenciaMilisegundos / 1000)); 
+            
+            const tarifaAplicada = tarifas[vehiculo.tipo];
+            const totalPagar = minutosSimulados * tarifaAplicada;
+
+            alert(`Vehículo: ${vehiculo.placa}\nTipo: ${vehiculo.tipo}\nTiempo: ${minutosSimulados} min.\nTotal a pagar: $${totalPagar} COP`);
+
+            // Eliminar de la lista de activos
+            vehiculos.splice(index, 1);
+            actualizarTabla();
+        }
+
+        function actualizarTabla() {
+            const tbody = document.getElementById('tablaVehiculos');
+            tbody.innerHTML = '';
+            vehiculos.forEach((vehiculo, index) => {
+                const horaLocal = vehiculo.ingreso.toLocaleTimeString();
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${vehiculo.placa}</strong></td>
+                        <td>${vehiculo.tipo}</td>
+                        <td>${horaLocal}</td>
+                        <td>
+                            <button class="btn btn-danger btn-sm" onclick="registrarSalida(${index})">Registrar Salida</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+    </script>
+</body>
+</html>
